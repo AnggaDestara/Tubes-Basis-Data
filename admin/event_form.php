@@ -1,53 +1,55 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
-require_admin();
+require_role('admin');
 
 $id = (int)($_GET['id'] ?? 0);
-$event = ['title'=>'','category_id'=>'','venue_id'=>'','description'=>'','event_date'=>'','quota'=>50,'price'=>0,'status'=>'draft'];
+$event = ['nama_event'=>'','id_kategori'=>'','deskripsi'=>'','lokasi'=>'','waktu_mulai'=>'','waktu_selesai'=>'','kuota'=>100,'status'=>'draft'];
 if ($id) {
-    $s = $pdo->prepare("SELECT * FROM events WHERE id=?");
+    $s = $pdo->prepare("SELECT * FROM events WHERE event_id=?");
     $s->execute([$id]);
     $event = $s->fetch();
     if (!$event) die('Event tidak ditemukan.');
 }
-$categories = $pdo->query("SELECT * FROM categories ORDER BY name")->fetchAll();
-$venues     = $pdo->query("SELECT * FROM venues ORDER BY name")->fetchAll();
+$kategori = $pdo->query("SELECT * FROM kategori ORDER BY nama_kategori")->fetchAll();
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $data = [
-        'title'       => trim($_POST['title'] ?? ''),
-        'category_id' => (int)($_POST['category_id'] ?? 0),
-        'venue_id'    => (int)($_POST['venue_id'] ?? 0),
-        'description' => trim($_POST['description'] ?? ''),
-        'event_date'  => str_replace('T', ' ', $_POST['event_date'] ?? ''),
-        'quota'       => (int)($_POST['quota'] ?? 0),
-        'price'       => (float)($_POST['price'] ?? 0),
-        'status'      => $_POST['status'] ?? 'draft',
+        'nama_event'    => post('nama_event'),
+        'id_kategori'   => (int)($_POST['id_kategori'] ?? 0),
+        'deskripsi'     => post('deskripsi'),
+        'lokasi'        => post('lokasi'),
+        'waktu_mulai'   => str_replace('T', ' ', post('waktu_mulai')),
+        'waktu_selesai' => str_replace('T', ' ', post('waktu_selesai')),
+        'kuota'         => (int)($_POST['kuota'] ?? 0),
+        'status'        => $_POST['status'] ?? 'draft',
     ];
-    if ($data['title'] === '') $errors[] = 'Judul wajib diisi.';
-    if (!$data['category_id'] || !$data['venue_id']) $errors[] = 'Kategori dan lokasi wajib dipilih.';
-    if ($data['event_date'] === '') $errors[] = 'Tanggal wajib diisi.';
-    if ($data['quota'] < 1) $errors[] = 'Kuota minimal 1.';
-    if (!in_array($data['status'], ['draft','published','closed'])) $errors[] = 'Status tidak valid.';
+    if ($data['nama_event'] === '') $errors[] = 'Nama event wajib diisi.';
+    if (!$data['id_kategori']) $errors[] = 'Kategori wajib dipilih.';
+    if ($data['lokasi'] === '') $errors[] = 'Lokasi wajib diisi.';
+    if ($data['waktu_mulai'] === '' || $data['waktu_selesai'] === '') $errors[] = 'Waktu mulai dan selesai wajib diisi.';
+    elseif (strtotime($data['waktu_selesai']) <= strtotime($data['waktu_mulai'])) $errors[] = 'Waktu selesai harus setelah waktu mulai.';
+    if ($data['kuota'] < 1) $errors[] = 'Kuota minimal 1.';
+    if (!in_array($data['status'], ['draft','published','closed'], true)) $errors[] = 'Status tidak valid.';
 
     if (!$errors) {
+        $v = [$data['id_kategori'], $data['nama_event'], $data['deskripsi'], $data['lokasi'], $data['waktu_mulai'], $data['waktu_selesai'], $data['kuota'], $data['status']];
         if ($id) {
-            $pdo->prepare("UPDATE events SET title=?, category_id=?, venue_id=?, description=?, event_date=?, quota=?, price=?, status=? WHERE id=?")
-                ->execute([$data['title'],$data['category_id'],$data['venue_id'],$data['description'],$data['event_date'],$data['quota'],$data['price'],$data['status'],$id]);
+            $pdo->prepare("UPDATE events SET id_kategori=?, nama_event=?, deskripsi=?, lokasi=?, waktu_mulai=?, waktu_selesai=?, kuota=?, status=? WHERE event_id=?")
+                ->execute(array_merge($v, [$id]));
             flash('Event diperbarui.');
         } else {
-            $pdo->prepare("INSERT INTO events (title,category_id,venue_id,description,event_date,quota,price,status,created_by) VALUES (?,?,?,?,?,?,?,?,?)")
-                ->execute([$data['title'],$data['category_id'],$data['venue_id'],$data['description'],$data['event_date'],$data['quota'],$data['price'],$data['status'],$_SESSION['user']['id']]);
-            flash('Event ditambahkan.');
+            $pdo->prepare("INSERT INTO events (id_kategori,nama_event,deskripsi,lokasi,waktu_mulai,waktu_selesai,kuota,status) VALUES (?,?,?,?,?,?,?,?)")
+                ->execute($v);
+            flash('Event ditambahkan. Tambahkan jadwal, booth, dan kompetisi lewat tombol Kelola.');
         }
         redirect('/admin/events.php');
     }
     $event = array_merge($event, $data);
 }
 
-$tglValue = $event['event_date'] ? date('Y-m-d\TH:i', strtotime($event['event_date'])) : '';
+$dt = function ($v) { return $v ? date('Y-m-d\TH:i', strtotime($v)) : ''; };
 $title = $id ? 'Edit Event' : 'Tambah Event';
 include __DIR__ . '/../includes/header.php';
 include __DIR__ . '/_menu.php';
@@ -56,28 +58,22 @@ include __DIR__ . '/_menu.php';
   <h2><?= e($title) ?></h2>
   <?php foreach ($errors as $er): ?><div class="alert error"><?= e($er) ?></div><?php endforeach; ?>
   <form method="post"><?= csrf_field() ?>
-    <label>Judul</label><input type="text" name="title" value="<?= e($event['title']) ?>" required>
+    <label>Nama Event</label><input type="text" name="nama_event" value="<?= e($event['nama_event']) ?>" required>
     <div class="row">
       <div><label>Kategori</label>
-        <select name="category_id">
+        <select name="id_kategori">
           <option value="">- pilih -</option>
-          <?php foreach ($categories as $c): ?>
-            <option value="<?= $c['id'] ?>" <?= $event['category_id'] == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+          <?php foreach ($kategori as $k): ?>
+            <option value="<?= $k['id_kategori'] ?>" <?= $event['id_kategori'] == $k['id_kategori'] ? 'selected' : '' ?>><?= e($k['nama_kategori']) ?></option>
           <?php endforeach; ?>
         </select></div>
-      <div><label>Lokasi</label>
-        <select name="venue_id">
-          <option value="">- pilih -</option>
-          <?php foreach ($venues as $v): ?>
-            <option value="<?= $v['id'] ?>" <?= $event['venue_id'] == $v['id'] ? 'selected' : '' ?>><?= e($v['name']) ?></option>
-          <?php endforeach; ?>
-        </select></div>
+      <div><label>Lokasi</label><input type="text" name="lokasi" value="<?= e($event['lokasi']) ?>" required></div>
     </div>
-    <label>Deskripsi</label><textarea name="description" rows="4"><?= e($event['description']) ?></textarea>
+    <label>Deskripsi</label><textarea name="deskripsi" rows="4"><?= e($event['deskripsi']) ?></textarea>
     <div class="row">
-      <div><label>Tanggal &amp; Waktu</label><input type="datetime-local" name="event_date" value="<?= e($tglValue) ?>" required></div>
-      <div><label>Kuota</label><input type="number" name="quota" min="1" value="<?= e($event['quota']) ?>"></div>
-      <div><label>Harga (Rp)</label><input type="number" name="price" min="0" step="1000" value="<?= e($event['price']) ?>"></div>
+      <div><label>Waktu Mulai</label><input type="datetime-local" name="waktu_mulai" value="<?= e($dt($event['waktu_mulai'])) ?>" required></div>
+      <div><label>Waktu Selesai</label><input type="datetime-local" name="waktu_selesai" value="<?= e($dt($event['waktu_selesai'])) ?>" required></div>
+      <div><label>Kuota</label><input type="number" name="kuota" min="1" value="<?= e($event['kuota']) ?>"></div>
     </div>
     <label>Status</label>
     <select name="status">

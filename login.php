@@ -5,13 +5,15 @@ if (is_login()) redirect('/index.php');
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE email=?");
-    $stmt->execute([trim($_POST['email'] ?? '')]);
+    $stmt = $pdo->prepare("SELECT * FROM peserta WHERE email=?");
+    $stmt->execute([post('email')]);
     $user = $stmt->fetch();
     if ($user && password_verify($_POST['password'] ?? '', $user['password'])) {
         session_regenerate_id(true);
-        $_SESSION['user'] = ['id' => $user['id'], 'name' => $user['name'], 'role' => $user['role']];
-        redirect($user['role'] === 'admin' ? '/admin/index.php' : '/index.php');
+        $_SESSION['user'] = ['id' => $user['user_id'], 'nama' => $user['nama'], 'role' => $user['role']];
+        if ($user['role'] === 'admin') redirect('/admin/index.php');
+        if ($user['role'] === 'juri') redirect('/juri/index.php');
+        redirect('/index.php');
     }
     $error = 'Email atau password salah.';
 }

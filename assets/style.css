@@ -89,3 +89,16 @@ form.inline{display:inline}
   .hero{padding:30px 20px}.hero h1{font-size:24px}
   table{display:block;overflow-x:auto}
 }
+
+/* ===== Tambahan NEXORA ===== */
+.muted{color:var(--muted);font-size:14px}
+.ticket{display:inline-block;border:2px dashed var(--maroon);border-radius:10px;padding:10px 18px;margin:8px 0;background:var(--maroon-light)}
+.ticket small{display:block;color:var(--muted);font-size:12px}
+.ticket b{font-size:20px;letter-spacing:1px;color:var(--maroon-dark)}
+.section{margin-top:32px}
+.section h3{color:var(--maroon-dark);border-left:4px solid var(--gold);padding-left:10px}
+.table-wrap{overflow-x:auto}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nilai-input{width:90px;margin:0}
+.inline-form{display:flex;gap:8px;align-items:center}
+.inline-form input,.inline-form select{margin:0}

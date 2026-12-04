@@ -1,6 +1,6 @@
 <?php
 $host = 'localhost';
-$db   = 'event_management';
+$db   = 'nexora_event';
 $user = 'root';
 $pass = '';
 
@@ -12,3 +12,4 @@ try {
 } catch (PDOException $e) {
     die('Koneksi database gagal: ' . $e->getMessage());
 }
+    

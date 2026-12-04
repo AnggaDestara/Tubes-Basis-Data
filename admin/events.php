@@ -1,42 +1,44 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
-require_admin();
+require_role('admin');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $pdo->prepare("DELETE FROM events WHERE id=?")->execute([(int)($_POST['id'] ?? 0)]);
-    flash('Event dihapus.');
+    $pdo->prepare("DELETE FROM events WHERE event_id=?")->execute([(int)($_POST['id'] ?? 0)]);
+    flash('Event dihapus beserta data jadwal, booth, kompetisi, dan registrasinya.');
     redirect('/admin/events.php');
 }
 
-$events = $pdo->query("SELECT e.*, c.name AS category, v.name AS venue,
-    (SELECT COUNT(*) FROM registrations r WHERE r.event_id=e.id AND r.status='registered') AS terdaftar
-    FROM events e JOIN categories c ON c.id=e.category_id JOIN venues v ON v.id=e.venue_id
-    ORDER BY e.event_date DESC")->fetchAll();
+$events = $pdo->query("SELECT ev.*, k.nama_kategori,
+    (SELECT COUNT(*) FROM registrasi r WHERE r.event_id=ev.event_id AND r.status='terdaftar') AS terdaftar
+    FROM events ev JOIN kategori k ON k.id_kategori=ev.id_kategori
+    ORDER BY ev.waktu_mulai DESC")->fetchAll();
 
 $title = 'Kelola Event';
 include __DIR__ . '/../includes/header.php';
 include __DIR__ . '/_menu.php';
 ?>
 <h2>Kelola Event <a class="btn sm" href="event_form.php">+ Tambah</a></h2>
-<table>
-  <tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Peserta</th><th>Status</th><th>Aksi</th></tr>
+<div class="table-wrap"><table>
+  <tr><th>Event</th><th>Kategori</th><th>Waktu</th><th>Peserta</th><th>Status</th><th>Aksi</th></tr>
   <?php foreach ($events as $ev): ?>
   <tr>
-    <td><?= e($ev['title']) ?></td>
-    <td><?= e($ev['category']) ?></td>
-    <td><?= tanggal($ev['event_date']) ?></td>
-    <td><a href="participants.php?event_id=<?= $ev['id'] ?>"><?= $ev['terdaftar'] ?> / <?= $ev['quota'] ?></a></td>
-    <td><span class="badge <?= $ev['status'] === 'published' ? 'green' : ($ev['status'] === 'closed' ? 'red' : 'gray') ?>"><?= e($ev['status']) ?></span></td>
-    <td>
-      <a class="btn sm gray" href="event_form.php?id=<?= $ev['id'] ?>">Edit</a>
-      <form method="post" class="inline" onsubmit="return confirm('Hapus event ini?')">
-        <?= csrf_field() ?><input type="hidden" name="id" value="<?= $ev['id'] ?>">
+    <td><?= e($ev['nama_event']) ?></td>
+    <td><?= e($ev['nama_kategori']) ?></td>
+    <td><?= tanggal($ev['waktu_mulai']) ?></td>
+    <td><?= $ev['terdaftar'] ?> / <?= $ev['kuota'] ?></td>
+    <td><?= badge($ev['status']) ?></td>
+    <td><div class="actions">
+      <a class="btn sm" href="event_manage.php?id=<?= $ev['event_id'] ?>">Kelola</a>
+      <a class="btn sm gray" href="registrasi.php?event_id=<?= $ev['event_id'] ?>">Registrasi</a>
+      <a class="btn sm gray" href="event_form.php?id=<?= $ev['event_id'] ?>">Edit</a>
+      <form method="post" class="inline" onsubmit="return confirm('Hapus event ini beserta seluruh datanya?')">
+        <?= csrf_field() ?><input type="hidden" name="id" value="<?= $ev['event_id'] ?>">
         <button class="btn sm danger">Hapus</button>
       </form>
-    </td>
+    </div></td>
   </tr>
   <?php endforeach; ?>
   <?php if (!$events): ?><tr><td colspan="6">Belum ada event.</td></tr><?php endif; ?>
-</table>
+</table></div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
