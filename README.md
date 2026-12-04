@@ -42,9 +42,9 @@ Sistem memiliki tiga peran (role): **peserta**, **juri**, dan **admin**.
 ## Teknologi
 | Komponen | Keterangan |
 |---|---|
-| Bahasa | PHP 8 (native, tanpa framework) |
+| Bahasa | PHP 8 (native) |
 | Database | MySQL (via Laragon), akses memakai PDO |
-| Frontend | HTML dan CSS (tema merah marun) |
+| Frontend | HTML dan CSS  |
 | Server lokal | Laragon (Apache + MySQL) |
 
 ## ERD dan Struktur Database
