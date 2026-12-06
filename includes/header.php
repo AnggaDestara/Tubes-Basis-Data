@@ -13,7 +13,15 @@ $u = $_SESSION['user'] ?? null;
 </head>
 <body>
 <nav class="nav">
-  <a class="brand" href="<?= BASE_URL ?>/index.php">NEXORA<small>Event Management System</small></a>
+ <a class="brand" href="<?= BASE_URL ?>/index.php" style="display:flex; align-items:center; gap:10px;">
+    <img src="<?= BASE_URL ?>/assets/logo_nexora.jpg"
+         alt="Logo NEXORA"
+         style="width:45px; height:45px; object-fit:contain;">
+    <span>
+        NEXORA
+        <small style="display:block;">Event Management System</small>
+    </span>
+</a>
   <div class="links">
     <a href="<?= BASE_URL ?>/index.php">Event</a>
     <?php if ($u): ?>
