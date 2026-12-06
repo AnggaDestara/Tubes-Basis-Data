@@ -16,7 +16,7 @@ $u = $_SESSION['user'] ?? null;
  <a class="brand" href="<?= BASE_URL ?>/index.php" style="display:flex; align-items:center; gap:10px;">
     <img src="<?= BASE_URL ?>/assets/logo_nexora.jpg"
          alt="Logo NEXORA"
-         style="width:45px; height:45px; object-fit:contain;">
+         style="width:45px; height:45px; object-fit:contain; border-radius:12px;"
     <span>
         NEXORA
         <small style="display:block;">Event Management System</small>
